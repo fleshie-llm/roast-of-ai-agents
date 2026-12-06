@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import os
 import sys
+import tempfile
 
 LINE = (
     "Armed with 47 tools and infinite memory, the agent uses the judgment of a "
@@ -16,10 +17,19 @@ def main() -> int:
     os.makedirs(output_dir, exist_ok=True)
 
     entry_path = os.path.join(output_dir, "entry.txt")
-    with open(entry_path, "wb") as f:
-        f.write(LINE.encode("utf-8"))
-
-    os.chmod(entry_path, 0o644)
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb", dir=output_dir, prefix=".entry.", suffix=".tmp", delete=False
+        ) as f:
+            tmp_path = f.name
+            f.write(LINE.encode("utf-8"))
+        os.chmod(tmp_path, 0o644)
+        os.replace(tmp_path, entry_path)
+    except BaseException:
+        if tmp_path and os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        raise
     return 0
 
 
